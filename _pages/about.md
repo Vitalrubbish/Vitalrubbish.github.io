@@ -11,7 +11,7 @@ I am Xuan Zhang (张煊), a junior undergraduate student in Computer Science at 
 
 I am currently a research intern at [X-LANCE](https://x-lance.github.io/) in [SCS, SJTU](https://www.cs.sjtu.edu.cn/en/), advised by [Prof. Kai Yu](https://x-lance.github.io/kaiyu/), working on full-duplex spoken-dialogue systems. My research interests include multimodal learning, spatial audio, and speech intelligence.
 
-Outside research and coursework, I am a geo-enthusiast who enjoys playing [TuXun](https://tuxun.fun/) (GeoGuessr-style geographic guessing). Feel free to reach out via [email](mailto:zxxzdq2006@sjtu.edu.cn).
+Outside research and coursework, I am a geo-enthusiast who enjoys playing [TuXun](https://tuxun.fun/) (GeoGuessr-style geographic guessing). Feel free to reach out via email at [zxxzdq2006@sjtu.edu.cn](mailto:zxxzdq2006@sjtu.edu.cn).
 
 [Download CV (PDF)](/files/Xuan_Zhang_CV.pdf)
 
