@@ -1,0 +1,10 @@
+# Navigation links in the header of the website.
+main:
+  - title: "About"
+    url: /
+
+  - title: "Projects"
+    url: /projects/
+
+  - title: "CV"
+    url: /files/Xuan_Zhang_CV.pdf

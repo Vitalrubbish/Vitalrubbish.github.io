@@ -1,0 +1,36 @@
+---
+permalink: /
+title: "Bio"
+author_profile: true
+redirect_from: 
+  - /about/
+  - /about.html
+---
+
+I am Xuan Zhang (张煊), a junior undergraduate student in Computer Science at [Shanghai Jiao Tong University](https://en.sjtu.edu.cn/), where I am part of the Zhiyuan Honors Program [ACM Class](https://acm.sjtu.edu.cn/home). I expect to receive my B.S. degree in June 2028.
+
+I am currently a research intern at [X-LANCE](https://x-lance.github.io/) in [SCS, SJTU](https://www.cs.sjtu.edu.cn/en/), advised by [Prof. Kai Yu](https://x-lance.github.io/kaiyu/), working on full-duplex spoken-dialogue systems. My research interests include multimodal learning, spatial audio, and speech intelligence.
+
+Outside research and coursework, I am a geo-enthusiast who enjoys playing [TuXun](https://tuxun.fun/) (GeoGuessr-style geographic guessing). Feel free to reach out via [email](mailto:zxxzdq2006@sjtu.edu.cn).
+
+[Download CV (PDF)](/files/Xuan_Zhang_CV.pdf)
+
+Research Interests
+======
+- Multimodal Learning
+- Spatial Audio
+- Speech Intelligence
+
+Selected Projects
+======
+- **[Lattice](https://github.com/Vitalrubbish/Lattice)** *(Team, Rust / CUDA / eBPF, 2026)*: Built an OS-level KV-cache manager (KCMM) and LLM inference engine in Rust, featuring CUDA VMM paged memory, GPU–CPU–NVMe 3-tier eviction, and a C FFI.
+- **[GeoTX](https://github.com/Vitalrubbish/GeoTX)** *(Solo, Python / PyTorch / CLIP, 2026)*: Adapted GeoCLIP to street-view geo-localization via image-conditioned multi-scale spatial fusion (`SigmaSelector`), LoRA fine-tuning on CLIP ViT-L/14, and geography-aware negative sampling.
+- **[RCompiler](https://github.com/Vitalrubbish/RCompiler)** *(Solo, C++ / LLVM IR, 2025)*: Implemented a compiler for a Rust-subset language (`R`), including lexical/syntactic analysis, semantic checking, and IR generation.
+- **[RISC-V CPU](https://github.com/Vitalrubbish/RISC-V-CPU)** *(Solo, Python / Assassyn HDL, 2025)*: Implemented an out-of-order RISC-V CPU in Assassyn with Tomasulo scheduling, featuring branch prediction and RISC-V M-extension support.
+- **[Gradient-Descent-Analysis](https://github.com/Vitalrubbish/Gradient-Descent-Analysis)** *(Team, Python / NumPy / SymPy, 2024)*: Implemented and analyzed BGD, SGD, and analytical least squares for linear regression and function extremum optimization, with convergence and trajectory visualization.
+
+Honors & Awards
+======
+- Huawei Scholarship, 2026
+- Zhiyuan Honor Scholarship, 2024 & 2026
+- Second Prize, 17th Chinese Mathematics Competitions (Shanghai Division), 2025
