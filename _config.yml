@@ -12,7 +12,7 @@ site_theme               : "default" # The available themes options are "default
 title                    : "Xuan Zhang"
 title_separator          : "-"
 name                     : &name "Xuan Zhang"
-description              : &description "Undergraduate CS student at SJTU (ACM Class) and research intern at X-LANCE Lab, working on full-duplex spoken dialogue systems, multimodal learning, and spatial audio."
+description              : &description "Junior CS student at SJTU (ACM Class) and research intern at X-LANCE Lab, working on full-duplex spoken dialogue systems."
 url                      : https://vitalrubbish.github.io
 baseurl                  : ""
 repository               : "Vitalrubbish/Vitalrubbish.github.io"
@@ -25,7 +25,7 @@ author:
   avatar           : "profile.png"
   name             : "Xuan Zhang"
   pronouns         : # example: "he/her"  
-  bio              : "Undergraduate CS student at SJTU (ACM Class) and research intern at X-LANCE Lab, working on spoken dialogue systems, multimodal learning, and spatial audio."
+  bio              : "Junior CS student at SJTU (ACM Class) and research intern at X-LANCE Lab, working on full-duplex spoken dialogue systems."
   location         : "Shanghai, China"
   employer         : "Shanghai Jiao Tong University"
   uri              : # URL
