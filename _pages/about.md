@@ -24,7 +24,7 @@ Research Interests
 Selected Projects
 ======
 - **[Lattice](https://github.com/Vitalrubbish/Lattice)** *(Team, Rust / CUDA / eBPF, 2026)*: Built an OS-level KV-cache manager (KCMM) and LLM inference engine in Rust, featuring CUDA VMM paged memory, GPU–CPU–NVMe 3-tier eviction, and a C FFI.
-- **[GeoTX](https://github.com/Vitalrubbish/GeoTX)** *(Solo, Python / PyTorch / CLIP, 2026)*: Adapted GeoCLIP to street-view geo-localization via image-conditioned multi-scale spatial fusion (`SigmaSelector`), LoRA fine-tuning on CLIP ViT-L/14, and geography-aware negative sampling.
+- **[GeoTX](https://github.com/Vitalrubbish/GeoTX)** *(Solo, Python / PyTorch / CLIP, 2026)*: Adapted GeoCLIP to street-view geo-localization via image-conditioned multi-scale spatial fusion, LoRA fine-tuning on CLIP ViT-L/14, and geography-aware negative sampling.
 - **[RCompiler](https://github.com/Vitalrubbish/RCompiler)** *(Solo, C++ / LLVM IR, 2025)*: Implemented a compiler for a Rust-subset language (`R`), including lexical/syntactic analysis, semantic checking, and IR generation.
 - **[RISC-V CPU](https://github.com/Vitalrubbish/RISC-V-CPU)** *(Solo, Python / Assassyn HDL, 2025)*: Implemented an out-of-order RISC-V CPU in Assassyn with Tomasulo scheduling, featuring branch prediction and RISC-V M-extension support.
 - **[Gradient-Descent-Analysis](https://github.com/Vitalrubbish/Gradient-Descent-Analysis)** *(Team, Python / NumPy / SymPy, 2024)*: Implemented and analyzed BGD, SGD, and analytical least squares for linear regression and function extremum optimization, with convergence and trajectory visualization.

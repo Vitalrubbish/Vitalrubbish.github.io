@@ -15,7 +15,7 @@ An OS-level KV-cache manager (KCMM) and LLM inference engine developed as an Ope
 
 ## [GeoTX](https://github.com/Vitalrubbish/GeoTX) *(Solo Project, 2026)*
 **Stack:** Python, PyTorch, CLIP  
-A transfer-learning pipeline adapting [GeoCLIP](https://arxiv.org/abs/2309.16020v2) to street-view geo-localization datasets. Combines image-conditioned multi-scale spatial frequency fusion (`SigmaSelector`), LoRA fine-tuning on CLIP ViT-L/14, and geography-aware negative sampling.
+A transfer-learning pipeline adapting [GeoCLIP](https://arxiv.org/abs/2309.16020v2) to street-view geo-localization datasets. Combines image-conditioned multi-scale spatial frequency fusion, LoRA fine-tuning on CLIP ViT-L/14, and geography-aware negative sampling.
 
 ---
 
