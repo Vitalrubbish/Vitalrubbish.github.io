@@ -22,7 +22,7 @@ repository               : "Vitalrubbish/Vitalrubbish.github.io"
 #               Additional customization can be done by editing /_includes/author-profile.html
 author:
   # Biographic information
-  avatar           : "profile.png"
+  avatar           : "avatar.jpg"
   name             : "Xuan Zhang"
   pronouns         : # example: "he/her"  
   bio              : "Junior CS student at SJTU (ACM Class) and research intern at X-LANCE Lab, working on full-duplex spoken dialogue systems."
