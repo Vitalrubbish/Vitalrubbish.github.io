@@ -24,9 +24,9 @@ Research Experience
 Teaching Experience
 ======
 * **Teaching Assistant**, [CS1951: Data Structures](https://acm.sjtu.edu.cn/wiki/Data_Structures_2026), ACM Honors Class, SJTU, Spring 2026
-  * Assisted with weekly lab sessions, code reviews, and course projects (STLite, B+ Tree, and Ticket System).
+  * Delivered lab lectures on Fenwick trees (Binary Indexed Trees), and designed programming exam problems and the B+ Tree (BPT) course project.
 * **Teaching Assistant**, [CS1953: Programming](https://acm.sjtu.edu.cn/wiki/Programming_2025), ACM Honors Class, SJTU, Fall 2025
-  * Assisted with weekly lab sessions, code reviews, and C++ programming projects (interpreters and Bookstore).
+  * Delivered lab lectures on introduction to computer science and enumeration/search algorithms, and designed programming exam problems and the Int2048 course project.
 
 Honors & Awards
 ======
