@@ -6,5 +6,8 @@ main:
   - title: "Projects"
     url: /projects/
 
+  - title: "Teaching"
+    url: /teaching/
+
   - title: "CV"
     url: /files/Xuan_Zhang_CV.pdf
