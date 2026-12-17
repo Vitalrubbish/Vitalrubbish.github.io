@@ -29,8 +29,14 @@ Selected Projects
 - **[RISC-V CPU](https://github.com/Vitalrubbish/RISC-V-CPU)** *(Solo, Python / Assassyn HDL, 2025)*: Implemented an out-of-order RISC-V CPU in Assassyn with Tomasulo scheduling, featuring branch prediction and RISC-V M-extension support.
 - **[Gradient-Descent-Analysis](https://github.com/Vitalrubbish/Gradient-Descent-Analysis)** *(Team, Python / NumPy / SymPy / Matplotlib, 2024)*: Implemented and analyzed BGD, SGD, and analytical least squares for linear regression and function extremum optimization, with convergence and trajectory visualization.
 
+Teaching Experience
+======
+- **Teaching Assistant**, [CS1951: Data Structures](https://acm.sjtu.edu.cn/wiki/Data_Structures_2026) *(ACM Honors Class, SJTU, Spring 2026)*: Assisted with weekly lab sessions, code reviews, and course projects (STLite, B+ Tree, and Ticket System).
+- **Teaching Assistant**, [CS1953: Programming](https://acm.sjtu.edu.cn/wiki/Programming_2025) *(ACM Honors Class, SJTU, Fall 2025)*: Assisted with weekly lab sessions, code reviews, and C++ programming projects (interpreters and Bookstore).
+
 Honors & Awards
 ======
 - Huawei Scholarship, 2026
 - Zhiyuan Honor Scholarship, 2024 & 2026
+- First Prize, 18th Chinese Mathematics Competitions (Shanghai Division; National Finalist), 2026
 - Second Prize, 17th Chinese Mathematics Competitions (Shanghai Division), 2025

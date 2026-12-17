@@ -21,10 +21,18 @@ Research Experience
 * **Research Intern**, X-LANCE Lab, SCS, SJTU (Advisor: Prof. Kai Yu), Jul. 2026 – Present
   * Research on full-duplex spoken-dialogue systems.
 
+Teaching Experience
+======
+* **Teaching Assistant**, [CS1951: Data Structures](https://acm.sjtu.edu.cn/wiki/Data_Structures_2026), ACM Honors Class, SJTU, Spring 2026
+  * Assisted with weekly lab sessions, code reviews, and course projects (STLite, B+ Tree, and Ticket System).
+* **Teaching Assistant**, [CS1953: Programming](https://acm.sjtu.edu.cn/wiki/Programming_2025), ACM Honors Class, SJTU, Fall 2025
+  * Assisted with weekly lab sessions, code reviews, and C++ programming projects (interpreters and Bookstore).
+
 Honors & Awards
 ======
 * Huawei Scholarship, 2026
 * Zhiyuan Honor Scholarship, 2024 and 2026
+* First Prize, 18th Chinese Mathematics Competitions (Shanghai Division; National Finalist), 2026
 * Second Prize, 17th Chinese Mathematics Competitions (Shanghai Division), 2025
 
 Skills
