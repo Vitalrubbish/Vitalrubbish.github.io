@@ -1,13 +1,21 @@
 ---
 layout: archive
-permalink: /year-archive/
-title: "Blog posts"
+permalink: /blog/
+title: "Blog"
 author_profile: true
 redirect_from:
+  - /year-archive/
   - /wordpress/blog-posts/
 ---
 
 {% include base_path %}
+
+<div class="blog-lang-filter" style="margin-bottom: 1.25em;">
+  <button type="button" class="btn btn--primary" data-filter="all" onclick="filterBlogLang('all', this)">All</button>
+  <button type="button" class="btn btn--inverse" data-filter="en" onclick="filterBlogLang('en', this)">English</button>
+  <button type="button" class="btn btn--inverse" data-filter="zh" onclick="filterBlogLang('zh', this)">中文</button>
+</div>
+
 {% capture written_year %}'None'{% endcapture %}
 {% for post in site.posts %}
   {% capture year %}{{ post.date | date: '%Y' }}{% endcapture %}
@@ -15,5 +23,24 @@ redirect_from:
     <h2 id="{{ year | slugify }}" class="archive__subtitle">{{ year }}</h2>
     {% capture written_year %}{{ year }}{% endcapture %}
   {% endif %}
-  {% include archive-single.html %}
+  <div class="blog-post-item" data-lang="{{ post.lang | default: 'en' }}">
+    {% include archive-single.html %}
+  </div>
 {% endfor %}
+
+<script>
+  function filterBlogLang(lang, activeBtn) {
+    document.querySelectorAll('.blog-post-item').forEach(function (el) {
+      el.style.display = (lang === 'all' || el.getAttribute('data-lang') === lang) ? '' : 'none';
+    });
+    document.querySelectorAll('.blog-lang-filter button').forEach(function (btn) {
+      if (btn === activeBtn) {
+        btn.classList.remove('btn--inverse');
+        btn.classList.add('btn--primary');
+      } else {
+        btn.classList.remove('btn--primary');
+        btn.classList.add('btn--inverse');
+      }
+    });
+  }
+</script>

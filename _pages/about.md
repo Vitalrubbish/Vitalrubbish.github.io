@@ -21,6 +21,14 @@ Research Interests
 - Spatial Audio
 - Speech Intelligence
 
+News
+======
+- **Dec. 2026**: Launched the [Blog](/blog/) section with technical notes on cascaded full-duplex spoken dialogue and the Full-Duplex-Bench evaluation suite.
+- **Jul. 2026**: Joined [X-LANCE Lab](https://x-lance.github.io/) (SCS, SJTU) as a research intern advised by Prof. Kai Yu, working on full-duplex spoken-dialogue systems.
+- **Spring 2026**: Served as Teaching Assistant for [CS1951: Data Structures](https://acm.sjtu.edu.cn/wiki/Data_Structures_2026) ([Slides](/teaching/)).
+- **2026**: Awarded the Huawei Scholarship, Zhiyuan Honor Scholarship, and First Prize in the 18th Chinese Mathematics Competitions (Shanghai Division; National Finalist).
+- **Fall 2025**: Served as Teaching Assistant for [CS1953: Programming](https://acm.sjtu.edu.cn/wiki/Programming_2025) ([Slides](/teaching/)).
+
 Selected Projects
 ======
 - **[Lattice](https://github.com/Vitalrubbish/Lattice)** *(Team, Rust / CUDA / eBPF, 2026)*: Built an OS-level KV-cache manager and LLM inference engine in Rust, featuring CUDA VMM paged memory, 3-tier GPU–CPU–NVMe eviction with batched gather/scatter CUDA kernels, eBPF I/O latency tracing, and a C FFI.

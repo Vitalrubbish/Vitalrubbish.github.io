@@ -9,5 +9,8 @@ main:
   - title: "Teaching"
     url: /teaching/
 
+  - title: "Blog"
+    url: /blog/
+
   - title: "CV"
     url: /files/Xuan_Zhang_CV.pdf
