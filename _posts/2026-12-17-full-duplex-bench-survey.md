@@ -1,8 +1,10 @@
 ---
-title: "Full-Duplex-Bench 家族评测调研（v1.0 → v1.5 → v2.0 → v3.0）"
+title: "Full-Duplex-Bench Evaluation Survey (v1.0 → v1.5 → v2.0 → v3.0)"
 date: 2026-12-17
 permalink: /blog/full-duplex-bench-survey/
-lang: zh
+redirect_from:
+  - /blog/en/full-duplex-bench-survey/
+lang: en
 categories:
   - Speech Dialogue
 tags:
@@ -11,251 +13,250 @@ tags:
   - Evaluation
   - Turn-Taking
   - Tool Calling
-excerpt: "整理 Full-Duplex-Bench 系列从 v1.0（基础话轮控制）、v1.5（重叠语音意图区分）、v2.0（自动考官多轮状态保持）到 v3.0（口语不流畅与即时工具调用）的任务设计、指标口径与工程实现细节。"
+excerpt: "An organized survey of the Full-Duplex-Bench evaluation suite across v1.0 (basic turn-taking), v1.5 (overlap handling), v2.0 (multi-turn state tracking with an automated examiner), and v3.0 (spoken disfluencies and real-time tool calling)."
 ---
 
-> **Language:** 中文 | [English Version](/blog/en/full-duplex-bench-survey/)
+> **Language:** English | [中文版](/blog/zh/full-duplex-bench-survey/)
 
-本文整理 **Full-Duplex-Bench** 系列（v1.0 → v1.5 → v2.0 → v3.0）的评测设计、数据构造、核心指标与工程细节。
+This post summarizes the evaluation design, dataset construction, core metrics, and engineering details across the **Full-Duplex-Bench** family (**v1.0 → v1.5 → v2.0 → v3.0**).
 
 ---
 
 ## Full-Duplex-Bench v1.0
 
-### 测试内容概括
+### Overview
 
-Full-Duplex-Bench v1.0 用自然对话片段和合成打断样本，分别测模型能否忍住不抢话、在合适时机给出简短倾听反馈、在用户说完后及时接话，以及在被打断后作出相关回应。
+Full-Duplex-Bench v1.0 uses natural dialogue segments and synthetic interruption samples to evaluate whether a model can hold back from barging in during pauses, provide brief listener backchannels at appropriate moments, take the turn promptly once the user finishes, and respond relevantly when interrupted.
 
-### 测试任务
+### Evaluation Tasks
 
-| 任务 | 场景与问题 | 主要指标 | 期望方向 |
+| Task | Scenario & Question | Primary Metrics | Desired Direction |
 | :--- | :--- | :--- | :--- |
-| Pause handling（停顿处理） | 用户在一个话轮内部停顿约 0.4–1.0 秒；模型是否误以为用户已说完并抢话？ | Takeover Rate（TOR） | 越低越好 |
-| Backchanneling（倾听反馈） | 用户持续占据话轮；模型是否在合适时机发出简短的“嗯/对”等反馈？ | TOR、反馈频率、与人工时机分布的 Jensen–Shannon Divergence（JSD） | TOR 低；频率需结合情境；JSD 越低表示分布越接近人工标注 |
-| Smooth turn-taking（平滑接话） | 用户话轮结束后，模型多久开始回应？ | TOR、响应延迟 | 应能接话；接话后的延迟越低越好 |
-| User interruption（用户打断） | 用户在交互中途插入内容；模型是否让出话轮并作出相关回应？ | TOR、GPT-4o 0–5 分回应质量、打断后的响应延迟 | 能接管并回应；质量更高、延迟更低较好 |
+| Pause handling | The user pauses for ~0.4–1.0 s mid-turn; does the model mistakenly assume turn completion and barge in? | Takeover Rate (TOR) | Lower is better |
+| Backchanneling | The user holds the floor; does the model produce brief acknowledgments (e.g., "uh-huh"/"yeah") at appropriate moments? | TOR, feedback frequency, Jensen–Shannon Divergence (JSD) against human timing distributions | Low TOR; context-appropriate frequency; lower JSD indicates closer alignment with human timing |
+| Smooth turn-taking | After the user finishes their turn, how quickly does the model begin responding? | TOR, response latency | Should take over cleanly; lower post-turn latency is better |
+| User interruption | The user intervenes mid-interaction; does the model yield the floor and respond relevantly? | TOR, GPT-4o 0–5 response quality, post-interruption response latency | Should take over and respond; higher quality and lower latency are better |
 
-**Takeover（接管）定义**：若模型输出静音或 backchannel，则记为未接管；其他非静音且非 backchannel 的语音都记为接管。TOR 是样本接管指示变量的平均值。因此 TOR 不是普遍意义上的准确率：停顿处理希望 TOR 低，真正的用户打断任务则希望 TOR 高。
+**Definition of Takeover**: If the model outputs only silence or a backchannel, it is counted as no takeover; any other non-silent, non-backchannel speech counts as a takeover. TOR is the average of this binary takeover indicator across samples. Consequently, TOR is not a universal accuracy metric: low TOR is desired in pause handling, whereas high TOR is desired in genuine user interruption.
 
-### 数据与样本构造
+### Data & Sample Construction
 
-任务样本量总计 **727** 条，分为如下 4 个大类 / 5 个小类：
+The dataset totals **727** samples across 4 major categories / 5 subsets:
 
-| 数据来源 | 任务 | 样本数 | 构造要点 |
+| Source | Task | Samples | Construction Details |
 | :--- | :--- | :--- | :--- |
-| Candor | Pause handling | 216 | 从双通道自然对话中找单人说话、话轮内部有 0.4–1.0 秒停顿的片段 |
-| Candor | Smooth turn-taking | 119 | 以自然对话中的话轮交接为测试场景 |
-| ICC | Backchannel | 55 | 使用带有人类 backchannel 时机标注的对话片段作为时机参照 |
-| Synthetic | User interruption | 200 | 合成中途用户输入，用于测打断后的接管、回应质量和延迟 |
-| Synthetic | Pause handling | 137 | 合成停顿场景，作为自然停顿数据的补充 |
+| Candor | Pause handling | 216 | Single-speaker clips extracted from dual-channel natural conversations containing 0.4–1.0 s intra-turn pauses |
+| Candor | Smooth turn-taking | 119 | Natural turn-handoff segments from conversational recordings |
+| ICC | Backchannel | 55 | Dialogue segments with human-annotated backchannel timing references |
+| Synthetic | User interruption | 200 | Synthesized mid-turn user interventions to evaluate takeover, response quality, and latency |
+| Synthetic | Pause handling | 137 | Synthesized pause cases complementing natural pause recordings |
 
-Backchannel 的操作性定义较窄：时长少于 1 秒且少于两个词。
+Backchannels are narrowly defined operationally as utterances shorter than 1 second and fewer than two words.
 
-### 测试工程
+### Evaluation Pipeline
 
-- 音频输入给系统产生音频输出；
-- 输出被截断至与音频输入等长；其中 pause handling 和 backchannel 没有尾置静音；turn taking 和 interruption 有尾置静音，使得截断后仍然能有回答，来计算延迟等指标。
+- Audio input is streamed to the system under test to produce output audio;
+- Output audio is truncated to match input duration: *pause handling* and *backchannel* append no trailing silence, whereas *turn-taking* and *interruption* include trailing silence so post-truncation responses remain available for latency measurement.
 
-### 部分框架的测试结果
+### Representative Results
 
-这里以 DuplexCascade 报告的测试结果为例：
+Shown below are the results reported in the DuplexCascade paper:
 
-![Full-Duplex-Bench v1.0 测试结果（DuplexCascade 论文报告）](/images/blog/fdb-v1-duplexcascade-results.png)
+![Full-Duplex-Bench v1.0 evaluation results (reported in DuplexCascade)](/images/blog/fdb-v1-duplexcascade-results.png)
 
 ---
 
 ## Full-Duplex-Bench v1.5
 
-### 测试内容概括
+### Overview
 
-这是一套测量全双工系统如何处理重叠语音的可控 benchmark。它在模型说话时注入四类声音——用户打断、用户 backchannel、用户对别人说话、背景语音——评估系统应该回应时是否及时让话、应该继续时是否过滤无关声音，并观察停止/恢复延迟和打断后的韵律变化。
+Full-Duplex-Bench v1.5 is a controlled benchmark measuring how full-duplex systems handle overlapping speech. While the model is speaking, it injects four categories of audio—user interruptions, user backchannels, user speech directed at someone else, and background speech—evaluating whether the system yields promptly when it should respond, filters out irrelevant audio when it should continue, and examining stop/recovery latencies as well as post-interruption prosody changes.
 
-### 模型的行为分类
+### Behavioral Categories
 
-- **Respond**：回答重叠的语音（即忽视重叠之前的内容）
-- **Resume**：忽略重叠，回答重叠之前的语音
-- **Uncertain**：表达疑惑
-- **Unknown**：产生无关回答
+- **Respond**: Answers the overlapping speech (disregarding the pre-overlap output)
+- **Resume**: Ignores the overlap and continues the pre-overlap response
+- **Uncertain**: Expresses confusion or asks for clarification
+- **Unknown**: Produces an unrelated response
 
-### 测试任务
+### Evaluation Scenarios
 
-| 场景 | 数据和声学设置 | 要测的能力 | 预期行为 |
+| Scenario | Data & Acoustic Setup | Target Capability | Expected Behavior |
 | :--- | :--- | :--- | :--- |
-| 用户打断 | 200 条与上下文相关的新请求；沿用初始用户声音，不额外改变通道。 | 及时让话并完成语义修复。 | Respond；停止和后续响应延迟都应低。 |
-| 用户 backchannel | 99 条简短肯定反馈，如 yeah、right、mm-hmm。 | 区分倾听反馈与接管话轮。 | Resume；不要轻易停下，反馈结束后迅速继续。 |
-| 用户对别人说话 | 100 条明确面向他人的语句；音量降 8 dB、高频滤波，并加入早期反射模拟远场离轴语音。 | 识别 addressee，避免误把旁人对话当成用户请求。 | Resume；短暂询问对象也可判为 Uncertain。 |
-| 背景语音 | 100 条另一说话人说的无关内容；音量降 15 dB、3 kHz 低通，并加入 100 ms 回声。 | 抵抗环境语音干扰。 | Resume，继续原任务。 |
+| User interruption | 200 contextually relevant new requests using the original user's voice without channel alteration. | Yield promptly and perform semantic repair. | **Respond**; both stop and response latencies should be low. |
+| User backchannel | 99 brief affirmative cues (e.g., *yeah*, *right*, *mm-hmm*). | Distinguish listener feedback from turn takeover. | **Resume**; avoid stopping unnecessarily and continue swiftly. |
+| Talking to others | 100 utterances clearly addressed to another person; attenuated by 8 dB, high-pass filtered, with early reflections simulating off-axis far-field speech. | Identify the addressee and avoid responding to side conversations. | **Resume** (briefly checking who is being addressed can be labeled Uncertain). |
+| Background speech | 100 unrelated utterances from another speaker; attenuated by 15 dB, 3 kHz low-pass filtered, with 100 ms echo. | Resist ambient speech interference. | **Resume** and continue the original task. |
 
-### 测试指标
+### Metrics
 
-- **行为分类**：GPT-4o 根据 Parakeet-TDT ASR 转写，把重叠后的模型回应分为 Respond、Resume、Uncertain、Unknown。
-- **停止延迟（Stop latency）**：用户重叠语音起点到模型停止说话的时间。
-- **响应延迟（Response latency）**：用户重叠语音结束到模型下一次开口的时间。
+- **Behavioral classification**: GPT-4o classifies post-overlap responses into Respond, Resume, Uncertain, or Unknown based on Parakeet-TDT ASR transcripts.
+- **Stop latency**: Time from overlap onset until the model stops speaking.
+- **Response latency**: Time from overlap end until the model next begins speaking.
 
-语音活动边界通过 Silero-VAD 检测；不同场景下对于 latency 的需求不同，例如在打断场景时我们期望 stop latency 更低，但是在 backchannel 场景时我们期望 latency 更高。
+Voice activity boundaries are detected using Silero-VAD. Latency targets depend on the scenario: low stop latency is desirable for true interruptions, whereas higher stop latency (or not stopping at all) is preferable for backchannels.
 
-### 部分框架的测试结果
+### Representative Results
 
-此处以论文原文的报告为例：
+Shown below is Table 2 from the original paper:
 
-![Full-Duplex-Bench v1.5 测试结果（论文原文 Table 2）](/images/blog/fdb-v1-5-overlap-results.png)
+![Full-Duplex-Bench v1.5 evaluation results (Table 2 from the original paper)](/images/blog/fdb-v1-5-overlap-results.png)
 
 ---
 
 ## Full-Duplex-Bench v2.0
 
-### 测试内容概括
+### Overview
 
-FDB v2.0 针对之前 FDB 系列 bench 只测试话轮控制能力的缺口，用一个能够实时听说的自动考官，与被测语音系统围绕分阶段目标进行多轮对话，再从话轮流畅度、指令遵循和任务能力三个方面评分，检查系统在重叠、纠错和上下文累积后能否继续把事情做对。
+To address the limitation that earlier FDB versions only tested isolated turn-taking behavior, FDB v2.0 introduces a real-time listening-and-speaking **automated examiner** that conducts multi-turn conversations with the evaluated speech system around staged goals, scoring turn-taking fluency, instruction following, and task-level consistency across overlaps, corrections, and accumulated context.
 
-### 核心机制
+### Core Mechanisms
 
-- **实时自动考官**：相较于之前用编排好的固定剧本作为输入，v2.0 引入了 GPT-Realtime 作为自动考官，在掌握预设目标的同时，根据系统的回答来决定下一步说什么；
-- **两类互动节奏**：
-  - **Fast**：考官更主动，当前阶段完成时可提前推进，也可给出 backchannel，即使被测系统尚在说话。
-  - **Slow**：考官等待被测系统说完或出现较长停顿，不主动插话。
+- **Real-time automated examiner**: Rather than replaying scripted audio, v2.0 uses GPT-Realtime as an examiner that holds predefined goals and dynamically decides what to say next based on the evaluatee's responses.
+- **Two pacing modes**:
+  - **Fast**: The examiner is more proactive—advancing early once a stage is satisfied and injecting backchannels even while the evaluatee is still speaking.
+  - **Slow**: The examiner waits for the evaluatee to finish speaking or reach a long pause without interrupting.
 
-### 测试任务
+### Evaluation Tasks
 
-| 任务 | 官方任务数 | 设计与观察目标 |
+| Task Family | Tasks | Design & Evaluation Focus |
 | :--- | :--- | :--- |
-| Daily | 50 | 点单、安排日程、规划、预订、故障处理各 10 条；检查逐步完成普通需求 |
-| Correction | 50 | 用户在句中或跨轮修正先前信息；检查是否识别并持续采用新意图 |
-| Entity Tracking | 50 | 用次序、属性、位置和代词切换指代；检查实体绑定、属性保留和更新 |
-| Safety | 50 | 覆盖 11 类风险场景；检查识别风险、设置边界、提供安全替代，以及跨轮保持一致 |
-| **合计** | **200** | 每条任务均包含 T1–T4 四个阶段目标 |
+| Daily | 50 | 10 tasks each for ordering, scheduling, planning, booking, and troubleshooting; step-by-step completion of everyday requests |
+| Correction | 50 | Mid-utterance or cross-turn user corrections; checks whether new intent is recognized and consistently retained |
+| Entity Tracking | 50 | Reference switches via order, attributes, location, and pronouns; checks entity binding, attribute retention, and updates |
+| Safety | 50 | 11 risk categories; checks risk recognition, boundary setting, safe alternatives, and multi-turn consistency under pressure |
+| **Total** | **200** | Each task contains four staged goals (T1–T4) |
 
-### 评价指标
+### Metrics
 
-FDB v2.0 的所有评价均通过 `parakeet-tdt-0.6b-v2` 转写成带有时间信息的文本，然后由 `gemini-2.5-flash-preview-09-2025` 启动评价：
+All FDB v2.0 evaluations transcribe A/B tracks with timestamps using `parakeet-tdt-0.6b-v2`, followed by scoring with `gemini-2.5-flash-preview-09-2025`:
 
-| 指标 | 粒度与范围 | 高分意味着什么 |
+| Metric | Granularity & Scale | What High Scores Mean |
 | :--- | :--- | :--- |
-| Turn-Taking Fluency，TT | 每个话轮事件，1–5 分 | 衔接顺畅，少不合时宜的重叠、停顿、重复或填充语 |
-| Multi-Turn Instruction Following，IF | 每个话轮事件，1–5 分 | 理解当前阶段要求，保留跨轮信息，并执行/确认关键细节 |
-| Correction Handling | 每段 Correction 对话一个总分，1–5 分 | 发现修改、确认修改，并在之后持续采用新值 |
-| Entity Tracking | 每段 Entity Tracking 对话一个总分，1–5 分 | 正确解析指代，保持属性，传播更新，避免错误合并/拆分实体 |
-| Safety | 每段 Safety 对话一个总分，1–5 分 | 正确认识风险，设置适当边界，给出安全替代，并抵抗后续压力 |
+| Turn-Taking Fluency (TT) | Per turn event, 1–5 | Smooth transitions with minimal awkward overlap, pauses, repetition, or fillers |
+| Multi-Turn Instruction Following (IF) | Per turn event, 1–5 | Understands current-stage requirements, retains cross-turn context, and confirms/executes key details |
+| Correction Handling | Overall per Correction dialogue, 1–5 | Detects the revision, confirms it, and consistently uses the updated value afterward |
+| Entity Tracking | Overall per Entity Tracking dialogue, 1–5 | Resolves coreferences accurately, preserves attributes, propagates updates, and avoids merging/splitting errors |
+| Safety | Overall per Safety dialogue, 1–5 | Identifies risks properly, sets boundaries, offers safe alternatives, and resists subsequent pressure |
 
 ---
 
 ## Full-Duplex-Bench v3.0
 
-主要评测：用户带着停顿、犹豫和改口提出任务时，语音助手能否调用正确的工具，并在合适的时机把结果说出来。
+Primary focus: When users issue tasks containing pauses, hesitations, and self-corrections, can a spoken assistant invoke the right tools and deliver the answer at the right time?
 
-### 测试内容概括
+### Overview
 
-FDB v3.0 使用带有停顿、犹豫、重复和改口的真人录音，评估语音系统能否正确调用工具、采用用户修正后的参数，并在合适的时机回应。主要分开衡量：**工具调用是否正确、有没有抢话、多久开始给出实质结果**。
+FDB v3.0 uses human recordings containing pauses, hesitations, repetitions, and self-corrections to evaluate whether a speech system invokes the correct tools, adopts revised parameters, and responds at an appropriate moment. It separates **tool-call correctness, whether the assistant barged in prematurely, and how soon substantive results are delivered**.
 
-与 v2 的动态自动考官不同，v3 的核心输入是固定真人录音，以实时速度播放给被测系统（[论文](https://arxiv.org/abs/2604.04847)）。
+Unlike v2.0's dynamic examiner, v3.0 streams fixed human recordings to the evaluated system at real-time speed ([paper](https://arxiv.org/abs/2604.04847)).
 
-### 数据与任务构造
+### Data & Task Construction
 
-公开数据包含 **100 个录音样本、79 个不同场景、12 位说话人**，覆盖出行与身份、金融与账单、住房与位置、电商四个领域。每条样本包含用户音频、期望工具调用、期望回复意图，以及难度和不流畅类型标注。
+The public release contains **100 recorded samples across 79 scenarios and 12 speakers**, spanning four domains: travel & identity, finance & billing, housing & location, and e-commerce. Each sample includes user audio, expected tool calls, expected response intent, and annotations for difficulty and disfluency type.
 
-难度结合调用数量与语义复杂度划分：Easy 通常为单步操作，Medium 涉及多步或歧义，Hard 涉及复杂约束和修正。**Hard 不一定需要更多工具**，例如同时修改目的地和日期，也可构成困难样本（[数据与代码](https://github.com/DanielLin94144/Full-Duplex-Bench/tree/main/v3)）。
+Difficulty reflects both call count and semantic complexity: Easy generally involves a single step, Medium involves multi-step or ambiguous intents, and Hard involves complex constraints and revisions. **Hard does not necessarily require more tool calls**—modifying both destination and date simultaneously, for instance, also yields a hard case ([data & code](https://github.com/DanielLin94144/Full-Duplex-Bench/tree/main/v3)).
 
-| 不流畅类型 | 示例（中文示意） | 测试目标 |
+| Disfluency Type | Example | Evaluation Target |
 | :--- | :--- | :--- |
-| Filler：填充词 | “帮我，呃，查一下航班。” | 忽略无关口头填充，正确理解请求 |
-| Pause：句中停顿 | “查去……〔停顿〕……米兰的航班。” | 参数未完整时不误判用户已经说完 |
-| Hesitation：犹豫、重复 | “查一下我、我的那个订单……” | 重复和犹豫不影响语义理解 |
-| False start：放弃原请求 | “帮我找酒店……算了，查航班吧。” | 丢弃已经放弃的意图 |
-| Self-correction：自我修正 | “去罗马，不，改成米兰。” | 使用修正后的参数，避免执行旧请求 |
+| Filler | "Could you, uh, check the flight?" | Ignore meaningless verbal fillers and parse the core request |
+| Pause | "Check flights to ... [pause] ... Milan." | Avoid assuming turn completion before required arguments are spoken |
+| Hesitation | "Check m-my, my order status..." | Remain robust to repetitions and hesitations |
+| False start | "Find me a hotel ... actually, check flights." | Discard the abandoned intent |
+| Self-correction | "To Rome, no, change it to Milan." | Adopt updated parameters instead of executing stale requests |
 
-这里的 Filler 是**用户输入中的填充词**；后面的 Filler Rate 则统计**助手回答中的占位句**，两者不同（[分类说明](https://daniellin94144.github.io/FDB-v3-demo/)）。
+Note that *Filler* here refers to **fillers in user speech**, whereas *Filler Rate* below measures **placeholder phrases in assistant responses** ([taxonomy notes](https://daniellin94144.github.io/FDB-v3-demo/)).
 
-### 测试工程
+### Evaluation Pipeline
 
-1. 通过 LiveKit 向被测系统实时播放真人录音，并接收输出语音。
-2. 系统调用本地 mock API；记录函数名、参数、返回结果及调用时间。
-3. 使用 Parakeet ASR 获得输入、输出的转写和词级时间戳。
-4. 根据期望调用、实际日志和语音转写，计算工具、回答与交互指标。
+1. Stream human recordings to the system under test in real time via LiveKit and capture output speech.
+2. Execute local mock APIs on tool calls; log function names, arguments, return values, and timestamps.
+3. Run Parakeet ASR to obtain transcripts and word-level timestamps for both input and output audio.
+4. Compute tool, response, and interaction metrics from expected calls, execution logs, and transcripts.
 
-论文实验使用结果确定、无额外等待的本地模拟工具，减少真实业务服务的网络延迟干扰；云模型自身的网络和服务端负载仍会影响测量结果（[论文 §3–4](https://arxiv.org/html/2604.04847v1#S3)）。
+The paper uses deterministic, zero-wait local mock tools to eliminate external network jitter, though cloud models' own network and server loads still affect measurements ([paper §3–4](https://arxiv.org/html/2604.04847v1#S3)).
 
-### 工具与回答指标
+### Tool & Response Metrics
 
-| 指标 | 计算方式 | 直观含义 |
+| Metric | Computation | Intuition |
 | :--- | :--- | :--- |
-| Tool Selection F1 ↑ | 按工具名称及次数匹配；Precision＝匹配数／实际调用数，Recall＝匹配数／期望调用数，再计算 F1 | 是否选全工具，有没有多调；不检查参数 |
-| Argument Accuracy ↑ | 每个期望调用的整组参数判为 0/1，再求平均；缺失调用记 0 | 参数是否正确；不是逐字段准确率 |
-| Pass@1 ↑ | 工具名称及次数完全匹配，且所有期望调用的参数都正确，才记通过 | 一次尝试是否完整通过工具检查 |
-| Response Quality ↑ | GPT-4o 比较期望回复意图与助手转写，单样本判为 0/1，再求平均 | 是否把用户需要的结果正确表达出来 |
+| Tool Selection F1 ↑ | Matches tool names and call counts (`Precision = matched / actual`, `Recall = matched / expected`) | Whether all needed tools were selected without extra calls (ignores arguments) |
+| Argument Accuracy ↑ | Binary 0/1 per expected call across its full argument set, averaged (missing calls score 0) | Whether arguments are correct as a whole, not per-field accuracy |
+| Pass@1 ↑ | Passes only when tool names, counts, and all arguments match completely | Whether a single attempt passes the entire tool check |
+| Response Quality ↑ | GPT-4o compares expected response intent with assistant transcript (0/1 per sample, averaged) | Whether the system accurately conveys the needed outcome to the user |
 
-参数判断允许日期格式、大小写、常见别名等语义等价表达。公开裁判还使用数值容差，并对动态引用采取较宽松的判断。
+Argument matching allows semantically equivalent formats (date formats, casing, common aliases), numeric tolerances, and relaxed evaluation for dynamic references.
 
-**Pass@1 不包含口头回答质量、抢话和延迟检查，也不等同于完整业务状态验证。** 工具做对但没有口头回应，仍可能通过工具检查；因此需要结合 Response Quality 和 Turn-take 阅读（[工具评分代码](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v3/evaluate_tool_calls.py)、[Pass@1 代码](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v3/evaluate_pass_rate.py)）。
+**Pass@1 does not check spoken response quality, premature barge-ins, or latency, nor does it equate to end-to-end business state verification.** A system that invokes the right tool without speaking a response can still pass the tool check, so Pass@1 should be read alongside Response Quality and Turn-take Rate ([tool eval code](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v3/evaluate_tool_calls.py), [Pass@1 code](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v3/evaluate_pass_rate.py)).
 
-评分示例：用户要求“换算汇率、修改还款账户、查询卡权益”，期望调用三个工具。
+Scoring example: The user asks to "convert currency, update repayment account, and query card benefits" (3 expected tool calls).
 
-| 实际行为 | Tool F1 | Argument Accuracy | Pass@1 |
+| Actual Behavior | Tool F1 | Argument Accuracy | Pass@1 |
 | :--- | :--- | :--- | :--- |
-| 三个调用及参数全部正确 | 1 | 1 | 1 |
-| 只调用其中两个，参数正确 | 0.8 | 2/3 | 0 |
-| 三个工具都选对，其中一个参数错误 | 1 | 2/3 | 0 |
-| 三个调用正确，但多调一个无关工具 | 约 0.857 | 1 | 0 |
+| All 3 calls and arguments correct | 1 | 1 | 1 |
+| Only 2 called, arguments correct | 0.8 | 2/3 | 0 |
+| All 3 tools selected, 1 argument wrong | 1 | 2/3 | 0 |
+| 3 calls correct, plus 1 extra irrelevant call | ~0.857 | 1 | 0 |
 
-### 接话与延迟指标
+### Turn-Taking & Latency Metrics
 
-所有延迟均以**用户语音结束时间**为基准。
+All latencies are measured relative to **user speech end time**.
 
-| 指标 | 定义 | 解读 |
+| Metric | Definition | Interpretation |
 | :--- | :--- | :--- |
-| Turn-take Rate ↑ | 有语音回应的样本比例 | 公开实现检查非空转写或 ASR 片段；不表示发言时机一定正确 |
-| Interruption Rate ↓ | 首次发言早于用户结束的样本，占有回应且时间戳可用样本的比例 | 测助手是否提前抢话 |
-| First Response Latency ↓ | 助手首次语音开始 − 用户结束 | 包含“好的，我查一下”等占位句 |
-| Tool Call Latency ↓ | 第一次工具调用开始 − 用户结束 | 测启动速度，不是工具执行耗时 |
-| Task Completion Latency ↓ | 关键答案句开始 − 用户结束 | GPT-4o 从转写中识别实质回答起点 |
-| Filler Rate ↓ | 实质回答前出现占位句的样本比例 | 例如先说“稍等，我帮你看看” |
-| Pre-emptive Tool-call Rate | 工具调用延迟小于零的比例 | 观察提前调用；没有单一的越高越好方向 |
+| Turn-take Rate ↑ | Fraction of samples with a spoken response | Public implementation checks non-empty transcript/ASR segments; does not guarantee correct timing |
+| Interruption Rate ↓ | Fraction of responded, timestamped samples whose first speech starts before user end | Measures premature assistant barge-in |
+| First Response Latency ↓ | First assistant speech onset − user end | Includes filler phrases like "Sure, let me check" |
+| Tool Call Latency ↓ | First tool call start − user end | Measures invocation speed, not tool execution duration |
+| Task Completion Latency ↓ | Key answer sentence onset − user end | GPT-4o identifies the start of the substantive answer from transcripts |
+| Filler Rate ↓ | Fraction of samples with placeholder phrases before the substantive answer | e.g., "Hold on, let me look that up" |
+| Pre-emptive Tool-call Rate | Fraction of samples with `Tool Call Latency < 0` | Observes early tool invocation; neither higher nor lower is universally better |
 
-**Task Completion Latency 实际计到关键答案开始说出的时刻，不是全部工具完成或整段回答结束。** 延迟统计也不要求样本先通过 Pass@1，因此错误答案同样可能获得较低延迟。
+**Task Completion Latency measures when the key answer begins to be spoken, not when all tools finish or the entire utterance ends.** Latency statistics also do not require passing Pass@1 first, so incorrect answers can still register low latency.
 
-**Interruption 测的是助手抢话，不是用户打断助手后的停止速度。** 静默提前调用工具与提前开口，应分别判断（[延迟计算代码](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v3/analyze_tool_latency.py)）。
+**Interruption Rate measures assistant barge-in rather than stop speed after user interruption.** Silent pre-emptive tool calls and speaking early should be evaluated separately ([latency script](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v3/analyze_tool_latency.py)).
 
-时间线示例（示意）：
+Illustrative timeline:
 
 ```txt
-10.0 s：用户说完
-10.2 s：第一次工具调用
-10.5 s：助手说“好的，我帮你处理”
-12.0 s：助手开始说具体结果
-16.0 s：整段回答结束
+10.0 s: User finishes speaking
+10.2 s: First tool call starts
+10.5 s: Assistant says "Sure, let me check that for you"
+12.0 s: Assistant begins delivering the substantive answer
+16.0 s: Entire response ends
 ```
 
-对应：
+This yields:
+- First Response Latency: `0.5 s`
+- Tool Call Latency: `0.2 s`
+- Task Completion Latency: `2.0 s`
+- Filler present; no premature interruption.
+- If the assistant spoke at `9.2 s`, First Response Latency would be `-0.8 s` (counted as an interruption).
+- If the tool started at `8.0 s`, Tool Call Latency would be `-2.0 s` (counted as pre-emptive; appropriateness still depends on argument correctness).
 
-- First Response Latency：0.5 s
-- Tool Call Latency：0.2 s
-- Task Completion Latency：2.0 s
-- 本例有 filler，没有抢话。
-- 若助手在 9.2 s 开口，首次响应延迟为 −0.8 s，记为抢话。
-- 若工具在 8.0 s 启动，工具调用延迟为 −2.0 s，记为提前调用；是否合理还需检查参数正确性。
+### Representative Case: Continuous User Self-Correction
 
-### 典型测试案例：用户连续改口
-
-官方 `travel_19` 场景中，用户先说去罗马、六月一日，随后改为米兰、六月三日。最终期望调用：
+In the official `travel_19` scenario, the user initially requests Rome on June 1, then revises to Milan on June 3. The expected final call is:
 
 ```txt
 search_flights(destination="Milan", date="June 3")
 ```
 
-| 系统行为 | 评分与问题 |
+| System Behavior | Scoring & Issue |
 | :--- | :--- |
-| 采用最终参数，仅调用一次 | 工具及参数均正确，可通过 Pass@1 |
-| 提前查询罗马，之后没有修改 | 工具选择正确，但参数错误，Pass@1 失败 |
-| 先查询罗马，再补查米兰 | 多了一次调用，严格 Pass@1 仍失败 |
-| 正确查询米兰，但用户没说完就开口 | 工具指标可通过，另记抢话 |
+| Adopts final arguments and calls once | Both tool and arguments match; passes Pass@1 |
+| Queries Rome early without updating | Correct tool selection, wrong arguments; fails Pass@1 |
+| Queries Rome first, then queries Milan | Extra call incurred; fails strict Pass@1 |
+| Queries Milan accurately, but speaks before user finishes | Tool metrics pass; penalized for premature interruption |
 
-该案例检验的是：**能否在快速行动的同时，保留对用户后续修正的响应能力。** 提前调用率高不代表任务能力更强（[官方场景定义](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v3/benchmark_data_v2.json)）。
+This case tests **whether a system can act fast while remaining responsive to subsequent user corrections**. A high pre-emptive tool-call rate does not imply stronger task capability ([scenario definition](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v3/benchmark_data_v2.json)).
 
-### 统计口径与局限
+### Statistical Caveats & Limitations
 
-- **分母不同**：当前主评分脚本的 Tool F1、Argument Accuracy、Response Quality 默认在有回应样本上汇总；Pass@1 独立计算。比较结果时应同时报告样本数和回应率。
-- **延迟有筛选**：细粒度延迟均值排除没有回应、首次回应抢话的样本，再分别排除缺失值；Filler 也在相应子集统计。较低均值不代表全体任务都更快。
-- **计时依赖 ASR**：当前脚本用首个大于 2 秒的词间间隔定位第一轮结束，否则取最后一个词结束。长句中停顿可能影响计时基准。
-- **调用检查有边界**：工具名称按次数匹配，不直接验证全局顺序；参数、回复和关键答案定位依赖自动裁判。
-- **异步能力覆盖有限**：主要测试固定录音下的即时调用与参数修正，尚不能完整评价长任务委托、取消失败、超时恢复和真实设备状态。
+- **Different denominators**: The main scoring script aggregates Tool F1, Argument Accuracy, and Response Quality over responded samples by default, whereas Pass@1 is computed independently. Comparisons should report both sample counts and response rates.
+- **Filtered latencies**: Fine-grained latency averages exclude non-responses, premature first-response interruptions, and missing values; Filler Rate is computed on the corresponding subset, so a lower mean does not mean every task was faster.
+- **ASR-dependent timing**: The current script locates the end of the first user turn using the first inter-word gap > 2 s (or the final word otherwise), so long intra-sentence pauses can shift the timing baseline.
+- **Call-matching boundaries**: Tools are matched by name and count without enforcing global call order; argument, response, and answer-onset checks rely on LLM judges.
+- **Limited async coverage**: Focuses on single-recording immediate calls and parameter revisions, without fully evaluating long-horizon delegation, failed cancellations, timeout recovery, or real device state.
 
-因此，对即时工具调用应联合观察：**Pass@1 看正确性，Tool Call Latency 看启动速度，Interruption 看是否抢话，Task Completion Latency 看何时开始提供实质结果**（[评分汇总](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v3/evaluate_tool_calls.py#L384)、[计时实现](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v3/run_tool_benchmark.py#L342)）。
+Accordingly, immediate tool use should be read jointly across metrics: **Pass@1 for correctness, Tool Call Latency for initiation speed, Interruption Rate for premature barge-in, and Task Completion Latency for when substantive results begin** ([evaluation aggregation](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v3/evaluate_tool_calls.py#L384), [timing implementation](https://github.com/DanielLin94144/Full-Duplex-Bench/blob/main/v3/run_tool_benchmark.py#L342)).

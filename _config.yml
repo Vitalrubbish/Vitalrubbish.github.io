@@ -235,6 +235,9 @@ collections:
   talks:
     output: true
     permalink: /:collection/:path/
+  blog_zh:
+    output: true
+    permalink: /blog/zh/:path/
 
 
 # These settings control how pages and collections are included in the site
@@ -292,6 +295,16 @@ defaults:
       layout: talk
       author_profile: true
       share: true
+  # _blog_zh
+  - scope:
+      path: ""
+      type: blog_zh
+    values:
+      layout: single
+      author_profile: true
+      read_time: true
+      share: true
+      related: false
 
 
 # Sass/SCSS
