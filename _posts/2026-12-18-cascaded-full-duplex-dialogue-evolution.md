@@ -36,13 +36,6 @@ However, reviewing subsequent full-duplex systems and benchmarks reveals that no
 - Achieve accurate turn-taking control;
 - Maintain low interaction latency.
 
-```mermaid
-flowchart LR
-    H["Half-Duplex: Wait -> VAD -> ASR -> LLM -> TTS -> Play"] -->|"Parallel I/O + LLM state control"| F1["Neural FSM Cascade (2024)"]
-    F1 -->|"Drop VAD boundaries, fixed-tick slicing"| F2["Micro-Turn: DuplexCascade (2026)"]
-    F2 -->|"Dynamic window + async cognitive calls"| F3["Adaptive Micro-Turn: AdaptDuplex (2026)"]
-```
-
 ---
 
 ## 2. Stage 1: Handing Turn-Taking Control to the LLM — Neural FSM (2024)
@@ -57,14 +50,8 @@ This was the first work to systematically propose a cascaded scheme in which an 
   1. **State transitions**;
   2. **Audio synthesis**.
 
-```mermaid
-flowchart LR
-    U["User Audio Stream"] --> ASR["Perception: Streaming ASR (640 ms chunk)"]
-    ASR --> LLM["LLM (Neural FSM: SPEAK / LISTEN)"]
-    LLM -->|"Next-token: state transition + text"| TTS["Motor: Streaming TTS Chunk"]
-    TTS --> OUT["Audio Playback"]
-    OUT -.->|"Playback progress & chunk mapping"| LLM
-```
+![Neural FSM agent overview and state transitions (Figure 1, Wang et al., arXiv:2405.19487)](/images/blog/neural-fsm-overview.png)
+*Figure: Agent architecture and Neural FSM state transitions (source: Wang et al., [arXiv:2405.19487](https://arxiv.org/abs/2405.19487), Fig. 1).*
 
 This design brings a major engineering benefit: **it naturally solves fine-grained text–audio alignment**. Unlike approaches that generate an entire response at once and estimate the spoken position from an assumed speaking rate (such as coarse chunking estimates), chunk-stepped mapping and playback tracking allow the system to know *exactly* where it stopped when interrupted—preventing unspoken text from polluting subsequent dialogue context.
 
@@ -90,15 +77,8 @@ Although traditional cascaded pipelines preserve the strong reasoning and conver
 - Given the latest incremental input and dialogue history, the LLM jointly outputs a **turn-control token** and **response text** for that cycle;
 - Whenever active in the speaking state, the response text is streamed directly to TTS for synthesis and playback.
 
-```mermaid
-flowchart LR
-    U["User Audio Stream"] --> MT["VAD-Free Fixed Window (0.6 s Micro-Turn ASR)"]
-    MT -->|"Incremental transcript + history"| LLM["LLM"]
-    LLM -->|"Turn-control token"| ST["State Control (Speak / Listen)"]
-    LLM -->|"Response text"| TTS["Streaming TTS"]
-    TTS --> OUT["Audio Playback"]
-    OUT -.->|"Next 0.6 s Micro-Turn"| MT
-```
+![DuplexCascade overview (Figure 1, Yang et al., arXiv:2603.09180)](/images/blog/duplexcascade-overview.png)
+*Figure: VAD-free Micro-Turn streaming pipeline of DuplexCascade (source: Yang et al., [arXiv:2603.09180](https://arxiv.org/abs/2603.09180), Fig. 1).*
 
 ### Training Data Construction
 To teach a standard text LLM to operate on fine-grained ticks, the paper sampled 50k dialogues from UltraChat and converted them into Micro-Turn sequences:
@@ -128,17 +108,8 @@ Within each Micro-Turn cycle, the Thinker outputs four components:
 
 Crucially, **results from asynchronous calls are injected back into the Thinker in the following cycle**. This allows the system to preserve low-latency real-time speech interaction in the foreground while performing slower memory or tool reasoning in the background, seamlessly weaving returned results into subsequent speech.
 
-```mermaid
-flowchart LR
-    U["User Audio Stream"] --> TH["Thinker (Dynamic Micro-Turn)"]
-    AR["Async Return (Memory / Tool Result)"] --> TH
-    TH -->|"1. State Token"| ST["Speak / Listen"]
-    TH -->|"2. Next Window Duration"| WIN["Adaptive Window Scheduler"]
-    TH -->|"3. Response Text"| TK["Talker / Streaming TTS"]
-    TH -->|"4. Async Call"| AS["Background Memory / Tool Executor"]
-    AS -.->|"Next-cycle injection"| AR
-    WIN -.->|"Adjusts next tick"| TH
-```
+![AdaptDuplex overview (Figure 1, Zhou et al., arXiv:2609.29217)](/images/blog/adaptduplex-overview.png)
+*Figure: Interleaved token protocol, adaptive windows, dual-stream alignment, and tiered async reasoning in AdaptDuplex (source: Zhou et al., [arXiv:2609.29217](https://arxiv.org/abs/2609.29217), Fig. 1).*
 
 ### Three-Stage Training Pipeline
 1. **Stage 1**: Learn basic state-token emission under fixed time windows;

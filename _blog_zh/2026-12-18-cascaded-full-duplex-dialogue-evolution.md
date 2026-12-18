@@ -34,13 +34,6 @@ excerpt: "梳理基于 LLM 的级联全双工语音对话系统演进路线：�
 - 实现精准的话轮控制；
 - 保持低交互延迟。
 
-```mermaid
-flowchart LR
-    H["半双工系统: 听完 -> VAD 切分 -> ASR -> LLM -> TTS -> 播放"] -->|"引入并行收发与 LLM 状态控制"| F1["Neural FSM 级联 (2024)"]
-    F1 -->|"放弃 VAD 边界, 固定节拍切片"| F2["Micro-Turn: DuplexCascade (2026)"]
-    F2 -->|"动态窗口预测 + 异步认知调用"| F3["自适应 Micro-Turn: AdaptDuplex (2026)"]
-```
-
 ---
 
 ## 2. 第一阶段：将话轮控制交给 LLM —— Neural FSM（2024）
@@ -55,14 +48,8 @@ flowchart LR
   1. **状态转移**；
   2. **音频合成**。
 
-```mermaid
-flowchart LR
-    U["用户语音流"] --> ASR["Perception: 流式 ASR (640 ms chunk)"]
-    ASR --> LLM["LLM (Neural FSM: SPEAK / LISTEN)"]
-    LLM -->|"Next-token: 状态转移 + 回复文本"| TTS["Motor: 流式 TTS Chunk"]
-    TTS --> OUT["音频播放"]
-    OUT -.->|"播放进度与 chunk 映射回传"| LLM
-```
+![Neural FSM 智能体架构与状态转移（Wang et al., arXiv:2405.19487, Fig. 1）](/images/blog/neural-fsm-overview.png)
+*图：智能体整体架构与 Neural FSM 状态转移（来源：Wang et al., [arXiv:2405.19487](https://arxiv.org/abs/2405.19487), Fig. 1）。*
 
 这种设计的工程红利非常突出：**它天然解决了音频与文本之间的精确对齐问题**。相比于先一次性生成整段文本、再靠估算语速粗粒度切分文本的方案（如部分系统对输出进行粗粒度 chunk 估计），基于 chunk 步进映射并跟踪音频播放状态，系统在被用户中途打断时能够精准知道自己“实际说到哪一个字/词”，从而避免未说出口的内容污染后续对话上下文。
 
@@ -88,15 +75,8 @@ flowchart LR
 - LLM 基于最新的增量输入与对话历史，在当前周期内联合输出**话轮状态控制 token**与**回复文本**；
 - 若处于发声状态，回复文本实时送入流式 TTS 合成并播放。
 
-```mermaid
-flowchart LR
-    U["用户语音流"] --> MT["VAD-Free 固定窗口 (0.6 s Micro-Turn ASR)"]
-    MT -->|"增量转写 + 对话历史"| LLM["LLM"]
-    LLM -->|"话轮控制 token"| ST["状态切换 (Speak / Listen)"]
-    LLM -->|"回复文本"| TTS["流式 TTS 合成"]
-    TTS --> OUT["音频播放"]
-    OUT -.->|"进入下一 0.6 s Micro-Turn"| MT
-```
+![DuplexCascade 整体架构（Yang et al., arXiv:2603.09180, Fig. 1）](/images/blog/duplexcascade-overview.png)
+*图：DuplexCascade 的无 VAD Micro-Turn 流式级联架构（来源：Yang et al., [arXiv:2603.09180](https://arxiv.org/abs/2603.09180), Fig. 1）。*
 
 ### 训练数据构造思路
 为了教会标准文本 LLM 理解这种细粒度节拍交互，论文从 UltraChat 中抽取 50k 条对话进行 Micro-Turn 化改造：
@@ -126,17 +106,8 @@ flowchart LR
 
 其中，**异步调用的结果会在下一个周期作为输入回注给 Thinker**。这使得系统既能保持前端口语交互的低延迟与实时节奏，又能在后台完成耗时较长的记忆查询或工具调用，并在结果返回后自然地衔接进后续语义。
 
-```mermaid
-flowchart LR
-    U["用户语音流"] --> TH["Thinker (动态 Micro-Turn)"]
-    AR["异步返回结果 (记忆 / 工具)"] --> TH
-    TH -->|"1. 状态 token"| ST["Speak / Listen"]
-    TH -->|"2. 下一窗口时长"| WIN["动态窗口调度"]
-    TH -->|"3. 回复文本"| TK["Talker / 流式 TTS"]
-    TH -->|"4. 异步调用"| AS["后台记忆检索 / 工具执行"]
-    AS -.->|"下一周期回注"| AR
-    WIN -.->|"调节下一周期节拍"| TH
-```
+![AdaptDuplex 整体架构（Zhou et al., arXiv:2609.29217, Fig. 1）](/images/blog/adaptduplex-overview.png)
+*图：AdaptDuplex 的自适应窗口、双流对齐与异步调用协议（来源：Zhou et al., [arXiv:2609.29217](https://arxiv.org/abs/2609.29217), Fig. 1）。*
 
 ### 三阶段训练管线
 1. **阶段一**：在固定时间窗口下学习基础的状态 token 输出；
